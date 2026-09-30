@@ -4,7 +4,7 @@ import { TelegramService } from '../telegram/telegram.service';
 import { ITelegramWebhookMessage } from '@/shared/types/telegram';
 import { AiClient } from './aiclient.service';
 import { ToolExecutor } from './toolexecutor';
-import { ResponseValidator } from './response.validator';
+import { ToolNames } from '@/shared/types';
 
 @Injectable()
 export class AssistantServiceV2 {
@@ -23,7 +23,6 @@ export class AssistantServiceV2 {
   constructor(
     private readonly aiClient: AiClient,
     private readonly toolExecutor: ToolExecutor,
-    private readonly responseValidator: ResponseValidator,
     private readonly telegramService: TelegramService,
   ) {}
 
@@ -31,7 +30,7 @@ export class AssistantServiceV2 {
     const {
       message: { chat, text: prompt },
     } = payload;
-
+    this.telegramService.messageTelegram('Thinking...', chat.id);
     try {
       this.logger.log(`Processing subscription request for chat ${chat.id}`);
 
@@ -44,8 +43,11 @@ export class AssistantServiceV2 {
         systemInstruction: this.systemInstruction,
       });
 
+      if (!interaction) {
+        throw new Error('Error occured');
+      }
       // 2. Find tool call
-      const toolCall = interaction.steps.find(
+      const toolCall = interaction?.steps.find(
         (step) => step.type === 'function_call',
       );
 
@@ -55,7 +57,7 @@ export class AssistantServiceV2 {
 
       // 3. Execute application tool
       const result = await this.toolExecutor.execute(
-        toolCall.name,
+        toolCall.name as ToolNames,
         toolCall.arguments,
       );
 
@@ -75,19 +77,12 @@ export class AssistantServiceV2 {
           },
         ],
         tools,
-        previousInteractionId: interaction.id,
-        responseFormat: this.responseValidator.getResponseFormat(),
+        previousInteractionId: interaction?.id,
         systemInstruction: this.systemInstruction,
       });
 
-      // 5. Validate AI response
-      const response = this.responseValidator.validate(
-        finalInteraction.output_text as string,
-      );
-
-      // 6. Send response to Telegram
       return this.telegramService.messageTelegram(
-        JSON.stringify(response),
+        finalInteraction?.output_text as string,
         chat.id,
       );
     } catch (error) {

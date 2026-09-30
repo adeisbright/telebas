@@ -27,16 +27,35 @@ export class AiClient {
     systemInstruction: string;
     previousInteractionId?: string;
     responseFormat?: unknown;
+    timeoutMs?: number;
   }) {
     this.logger.debug('Creating Gemini interaction');
-
-    return this.ai.interactions.create({
-      model: this.model,
-      input: params.input as any,
-      tools: params.tools as any,
-      system_instruction: params.systemInstruction,
-      previous_interaction_id: params.previousInteractionId,
-      response_format: params.responseFormat as any,
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      params.timeoutMs || 5000,
+    );
+    try {
+      return this.ai.interactions.create({
+        model: this.model,
+        input: params.input as any,
+        tools: params.tools as any,
+        system_instruction: params.systemInstruction,
+        previous_interaction_id: params.previousInteractionId,
+        response_format: params.responseFormat as any,
+        generation_config: {
+          thinking_level: 'minimal',
+          thinking_summaries: 'auto',
+        },
+      });
+    } catch (error) {
+      //Fall back will be implmented here
+      //Call another model
+      // or call another aapi key
+      this.logger.error(error);
+      throw error;
+    } finally {
+      clearTimeout(timeoutId);
+    }
   }
 }

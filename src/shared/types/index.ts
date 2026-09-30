@@ -227,3 +227,13 @@ export interface ITelegamMessage {
   date: number;
   text: string;
 }
+
+export type ToolNames = 'listPlans' | 'getPlan';
+export type FunctionCallStep = {
+  type: 'function_call';
+  id: string;
+  name: string;
+  arguments: {
+    planCode?: string;
+  };
+};

@@ -8,7 +8,7 @@ export const createPromptSchema = z.object({
 
     from: z.object({
       id: z.number(),
-      is_bot: z.boolean(),
+      is_bot: z.literal(false),
       first_name: z.string(),
       language_code: z.string(),
     }),
