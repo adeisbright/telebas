@@ -89,7 +89,7 @@ export class AssistantService {
         (s) => s.type === 'function_call',
       );
 
-      if (!fcStep) {
+      if (!fcStep || !fcStep.name) {
         this.logger.error('No Function Was Called for this Prompt');
         this.telegramService.messageTelegram(
           'Sorry, we currently do not have a response now',
